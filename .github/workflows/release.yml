@@ -125,6 +125,9 @@ jobs:
           sudo apt-get install -y --no-install-recommends ffmpeg
 
       - run: pnpm check
+        env:
+          # Match CI: each package also runs its own tests in parallel.
+          pnpm_config_workspace_concurrency: '2'
 
       # Pack the packages as npm would publish them and use them from a new project.
       - run: pnpm consumer-test --no-e2e

@@ -35,6 +35,9 @@ jobs:
           sudo apt-get install -y --no-install-recommends ffmpeg
 
       - run: pnpm check
+        env:
+          # Each package runs its own Vitest workers, browsers and subprocesses.
+          pnpm_config_workspace_concurrency: '2'
 
       - name: Canvas browser tests
         working-directory: marketplace
