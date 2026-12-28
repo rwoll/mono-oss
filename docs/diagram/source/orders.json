@@ -1,0 +1,24 @@
+{
+  "title": "Only checked orders reach the queue",
+  "layout": [["shop", "api", "queue"]],
+  "boxes": {
+    "shop": { "title": "Shop", "icon": "window", "sub": "Sends the order" },
+    "api": {
+      "title": "Orders", "tone": "key", "sub": "Checks each order",
+      "inside": {
+        "layout": [["shop", "check", "queue"]],
+        "boxes": { "check": { "title": "Validate order", "sub": "Check the count and price", "tone": "key" } },
+        "lines": ["shop -> check", "check -> queue"]
+      }
+    },
+    "queue": { "title": "Queue", "icon": "queue", "sub": "Holds pending orders", "many": true }
+  },
+  "zones": [{ "title": "Public", "boxes": ["shop"], "tone": "danger" }],
+  "lines": [
+    {
+      "line": "shop -> api", "guard": "Check order",
+      "sample": { "title": "Order", "body": { "item": "notebook", "count": 2 }, "why": { "count": "Must be a positive integer." } }
+    },
+    "api -> queue"
+  ]
+}

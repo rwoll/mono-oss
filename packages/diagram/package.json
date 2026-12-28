@@ -1,0 +1,46 @@
+{
+  "name": "@rwoll/diagram",
+  "version": "0.1.0",
+  "description": "Draw small, explorable architecture diagrams as standalone HTML or SVG.",
+  "license": "MIT",
+  "author": "Ross A. Wollman",
+  "homepage": "https://github.com/rwoll/mono-oss/tree/main/packages/diagram#readme",
+  "bugs": "https://github.com/rwoll/mono-oss/issues",
+  "type": "module",
+  "bin": {
+    "diagram": "./dist/cli.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "!dist/**/*.tsbuildinfo"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json && node -e \"fs.chmodSync('dist/cli.js', 0o755)\"",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@playwright/test": "catalog:",
+    "@types/node": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/rwoll/mono-oss.git",
+    "directory": "packages/diagram"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  }
+}

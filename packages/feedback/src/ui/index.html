@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Feedback</title>
+<link rel="icon" href="/icon.svg">
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<header id="bar">
+  <button type="button" id="contents" class="quiet" aria-controls="list" hidden></button>
+  <div id="tabs" role="tablist" aria-label="Under review"></div>
+  <button type="button" id="mode" class="quiet" aria-pressed="false" title="Click something to comment on it (C)" hidden>Comment</button>
+  <div id="changes" hidden>
+    <button type="button" id="previous" class="quiet" title="Previous change (P)" aria-label="Previous change">‹</button><span id="step" role="status"></span><button type="button" id="next" class="quiet" title="Next change (N)" aria-label="Next change">›</button>
+  </div>
+  <button type="button" id="before" class="quiet" aria-pressed="false" title="Show the last round's version" hidden>Before</button>
+  <button type="button" id="size" class="quiet" aria-pressed="false" title="Show every pixel" hidden>Full size</button>
+  <button type="button" id="toggle" class="quiet" aria-expanded="false" aria-controls="panel">Notes</button>
+  <button type="button" id="go" disabled>Approve</button>
+</header>
+<p id="banner" role="status" hidden></p>
+<main id="main">
+  <nav id="list" aria-label="Under review" hidden></nav>
+  <div id="shade" hidden></div>
+  <div id="stage" role="tabpanel"></div>
+  <aside id="panel" aria-label="Notes" hidden></aside>
+</main>
+<p id="hint" hidden></p>
+<script type="module" src="/ui/app.js"></script>
+</body>
+</html>

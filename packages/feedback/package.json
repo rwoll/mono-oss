@@ -1,0 +1,54 @@
+{
+  "name": "@rwoll/feedback",
+  "version": "0.1.0",
+  "description": "Review Markdown, interactive HTML mocks, and images in the browser and send inline feedback to your coding agent.",
+  "keywords": [
+    "feedback",
+    "review",
+    "annotate",
+    "comments",
+    "markdown",
+    "mockup",
+    "coding-agent",
+    "copilot"
+  ],
+  "license": "MIT",
+  "author": "Ross A. Wollman",
+  "homepage": "https://github.com/rwoll/mono-oss/tree/main/packages/feedback#readme",
+  "bugs": "https://github.com/rwoll/mono-oss/issues",
+  "type": "module",
+  "bin": {
+    "feedback": "./dist/cli.js"
+  },
+  "exports": {
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "!dist/**/*.tsbuildinfo"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json && node -e \"fs.chmodSync('dist/cli.js', 0o755); for (const f of ['index.html', 'app.css', 'icon.svg']) fs.copyFileSync('src/ui/' + f, 'dist/ui/' + f)\"",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@playwright/test": "catalog:",
+    "@rwoll/diagram": "workspace:*",
+    "@types/node": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/rwoll/mono-oss.git",
+    "directory": "packages/feedback"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  }
+}

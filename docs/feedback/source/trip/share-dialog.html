@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Share dialog</title>
+<style>
+body { margin: 0; font: 15px/1.5 Avenir, "Segoe UI", sans-serif; color: #1d2b3a; background: #fff }
+header { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 24px 28px 14px; flex-wrap: wrap }
+h1 { font-size: 24px; margin: 0 }
+header p { margin: 0; color: #5a6b7d }
+button { font: inherit; border: 1px solid #b8c6d4; background: #fff; border-radius: 20px; padding: 7px 17px; cursor: pointer; color: inherit }
+.lead { background: #1f4e79; border-color: #1f4e79; color: #fff }
+ul { list-style: none; margin: 0; padding: 0 28px }
+li { border-top: 1px solid #dce4ec; padding: 14px 0 }
+dialog { border: 0; border-radius: 14px; padding: 22px; width: 320px; box-shadow: 0 12px 40px #0004 }
+dialog::backdrop { background: #12202e88 }
+h2 { margin: 0 0 12px; font-size: 19px }
+.url { background: #eef3f8; border-radius: 8px; padding: 9px 12px; margin: 0 0 14px }
+.row { display: flex; gap: 8px }
+</style>
+</head>
+<body>
+<header><div><h1>Point Reyes</h1><p>May 8 to 10, 4 people</p></div><button class="lead" id="share">Share trip</button></header>
+<ul><li>Friday: Bear Valley to Sky Camp</li><li>Saturday: Sky Camp to Coast Camp</li><li>Sunday: out along the beach</li></ul>
+<dialog id="d"><h2>Share this trip</h2><p class="url">trails.example/t/8fk2</p><div class="row"><button class="lead" id="copy">Copy link</button><button id="close">Close</button></div></dialog>
+<script>
+document.getElementById('share').onclick = () => document.getElementById('d').showModal()
+document.getElementById('close').onclick = () => document.getElementById('d').close()
+</script>
+</body>
+</html>

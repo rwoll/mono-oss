@@ -119,6 +119,11 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
+      - name: Install Chromium and ffmpeg
+        run: |
+          pnpm --filter @rwoll/marketplace exec playwright install --with-deps chromium
+          sudo apt-get install -y --no-install-recommends ffmpeg
+
       - run: pnpm check
 
       # Pack the packages as npm would publish them and use them from a new project.

@@ -29,13 +29,16 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
+      - name: Install Chromium and ffmpeg
+        run: |
+          pnpm --filter @rwoll/marketplace exec playwright install --with-deps chromium
+          sudo apt-get install -y --no-install-recommends ffmpeg
+
       - run: pnpm check
 
       - name: Canvas browser tests
         working-directory: marketplace
-        run: |
-          pnpm exec playwright install --with-deps chromium
-          pnpm e2e
+        run: pnpm e2e
 
   # Every action the workflows use is locked to a reviewed commit in
   # .github/workflows/actions.lock, which the runner enforces. This fails when the

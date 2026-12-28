@@ -8,8 +8,9 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { render } from '../src/node/index.ts';
 import { keyLabel, recorder, screenshotDocument } from '../src/playwright.ts';
 
-const hasBrowser = existsSync(chromium.executablePath());
-const hasFfmpeg = spawnSync('ffmpeg', ['-version']).status === 0;
+// Only local runs can skip tests when a tool is missing.
+const hasBrowser = !!process.env.CI || existsSync(chromium.executablePath());
+const hasFfmpeg = !!process.env.CI || spawnSync('ffmpeg', ['-version']).status === 0;
 const PAGE = `<!doctype html><body style="margin:0;font:16px sans-serif">
 <button id="save" style="position:absolute;left:100px;top:50px;width:120px;height:40px">Save</button>
 <input id="name" style="position:absolute;left:100px;top:150px;width:200px;height:30px">

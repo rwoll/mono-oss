@@ -7,7 +7,8 @@ import { main } from '../src/cli.ts';
 import { render } from '../src/node/index.ts';
 import { writeScreen } from './fixtures.ts';
 
-const hasFfmpeg = spawnSync(process.env.ANNOTATE_FFMPEG ?? 'ffmpeg', ['-version']).status === 0;
+// Only local runs can skip tests when ffmpeg is missing.
+const hasFfmpeg = !!process.env.CI || spawnSync(process.env.ANNOTATE_FFMPEG ?? 'ffmpeg', ['-version']).status === 0;
 const ffprobe = (path: string, entries: string) =>
   spawnSync('ffprobe', ['-v', 'error', '-show_entries', entries, '-of', 'json', path], { encoding: 'utf8' }).stdout;
 const quiet = { stdout: { write: () => true }, stderr: { write: () => true } };

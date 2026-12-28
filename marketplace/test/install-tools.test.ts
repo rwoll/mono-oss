@@ -151,7 +151,9 @@ describe('install-tools', () => {
     const t = fake({ 'npm --version': ok('12.2.1'), 'blobby-sandbox --version': ok('0.1.0') })
     await installTools({ names: ['blobby-sandbox'], azure: true, run: t.run, fetch: github(releases).fetch, log: t.log, platform: 'darwin', arch: 'x64' })
     expect(t.calls.find((call) => call.args[0] === 'install')?.args.at(-1)).toBe(AZURE_SDK)
-    expect(await installTools({ names: ['annotate'], azure: true, run: t.run, log: t.log })).toBe(2)
+    const gh = github([])
+    expect(await installTools({ names: ['annotate'], azure: true, run: t.run, fetch: gh.fetch, log: t.log })).toBe(2)
+    expect(gh.urls).toEqual([])
   })
 
   it('refuses npm too old to enforce the cooldown, before downloading anything', async () => {
@@ -168,15 +170,19 @@ describe('install-tools', () => {
     expect(t.lines.at(-1)).toBe("annotate was installed, but it isn't on PATH. Add /opt/node/bin to PATH, then open a new terminal.")
   })
 
-  it('only reports with --check, and rejects unknown tools', async () => {
-    const t = fake({ 'agent-test-server --version': null, 'annotate --version': ok('0.2.0'), 'blobby-sandbox --version': null })
-    expect(await installTools({ check: true, run: t.run, fetch: github(annotateReleases).fetch, log: t.log, platform: 'darwin' })).toBe(1)
-    expect(t.calls.map((call) => call.command)).toEqual(['agent-test-server', 'annotate', 'blobby-sandbox'])
-    expect(t.lines).toEqual([
-      'agent-test-server is not installed. Run this script without --check to install it.',
-      'annotate 0.2.0',
-      'blobby-sandbox is not installed. Run this script without --check to install it.',
-    ])
+  it('includes new tools in the default install and check only after their first release', async () => {
+    const t = fake({ 'npm --version': ok('12.2.1'), 'annotate --version': ok('0.2.0'), 'feedback --version': null })
+    const options = { run: t.run, fetch: github(annotateReleases).fetch, log: t.log, platform: 'darwin' as const }
+    expect(await installTools(options)).toBe(0)
+    expect(t.lines).toContain('Skipping @rwoll/feedback: no release yet.')
+    expect(t.calls.find(call => call.args[0] === 'install')?.args.at(-1)).toMatch(/rwoll-annotate-0\.2\.0\.tgz$/)
+    expect(await installTools({ ...options, check: true })).toBe(0)
+    expect(await installTools({ ...options, names: ['feedback'] })).toBe(1)
+    expect(t.lines.at(-1)).toContain('@rwoll/feedback has no release yet')
+    const releases = [...annotateReleases, release('feedback@0.1.0', [{ name: 'rwoll-feedback-0.1.0.tgz', digest: `sha256:${SHA256}` }])]
+    expect(await installTools({ ...options, check: true, fetch: github(releases).fetch })).toBe(1)
+    expect(t.lines.at(-1)).toContain('feedback is not installed')
+    expect(t.calls.filter(call => call.args[0] === 'install')).toHaveLength(1)
     expect(await installTools({ names: ['canvas-kit'], run: t.run, log: t.log })).toBe(2)
   })
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Installs the command-line tools that these skills run, globally with npm, so they don't need npx:
-//   node install-tools.ts [agent-test-server] [annotate] [blobby-sandbox] [--azure] [--check] [--dry-run]
-// With no names, it installs every tool. Each tool comes from its newest GitHub release in rwoll/mono-oss,
+//   node install-tools.ts [agent-test-server] [annotate] [blobby-sandbox] [diagram] [feedback] [--azure] [--check] [--dry-run]
+// With no names, it installs every released tool. Each comes from its newest GitHub release in rwoll/mono-oss,
 // not from registry.npmjs.org, which some machines can't reach: the script downloads the release's tarball,
 // checks it against the SHA-256 digest GitHub shows for it, and installs that file. Other @rwoll packages
 // it needs come from their own releases; everything else comes from npm's configured registry, only once
@@ -37,6 +37,8 @@ export const TOOLS: Readonly<Record<string, string>> = Object.freeze({
   'agent-test-server': '@rwoll/agent-test-server',
   annotate: '@rwoll/annotate',
   'blobby-sandbox': '@rwoll/blobby-sandbox',
+  diagram: '@rwoll/diagram',
+  feedback: '@rwoll/feedback',
 })
 /** blobby-sandbox's smolvm backend needs this next to it, on hosts smolvm runs on. Keep it at blobby-sandbox's peer dependency. */
 export const SMOLMACHINES = 'smolmachines@1.31.0'
@@ -93,7 +95,7 @@ export interface Release {
 }
 
 /** The newest full release of each tool, with its tarball's URL and digest. */
-export async function newestReleases(tools: string[], fetchFn: typeof fetch): Promise<Release[]> {
+export async function newestReleases(tools: string[], fetchFn: typeof fetch, skipUnreleased?: (line: string) => void): Promise<Release[]> {
   const releases: GitHubRelease[] = []
   for (let page = 1; page <= 10; page++) {
     const response = await fetchFn(`https://api.github.com/repos/${REPOSITORY}/releases?per_page=100&page=${page}`, { headers: { accept: 'application/vnd.github+json' } })
@@ -102,12 +104,16 @@ export async function newestReleases(tools: string[], fetchFn: typeof fetch): Pr
     releases.push(...batch)
     if (batch.length < 100) break
   }
-  return tools.map((tool) => {
+  return tools.flatMap((tool) => {
     const name = TOOLS[tool] ?? tool
     const newest = releases
       .filter((release) => !release.draft && !release.prerelease && release.tag_name.startsWith(`${tool}@`) && VERSION.test(release.tag_name.slice(tool.length + 1)))
       .sort((a, b) => (atLeast(a.tag_name.slice(tool.length + 1), b.tag_name.slice(tool.length + 1)) ? -1 : 1))[0]
-    if (!newest) throw new Error(`${name} has no release yet. See its README to build it from source.`)
+    if (!newest) {
+      if (!skipUnreleased) throw new Error(`${name} has no release yet. See its README to build it from source.`)
+      skipUnreleased(`Skipping ${name}: no release yet.`)
+      return []
+    }
     const version = newest.tag_name.slice(tool.length + 1)
     const asset = newest.assets.find((candidate) => candidate.name === tarballName(name, version))
     if (!asset) throw new Error(`The ${newest.tag_name} release has no ${tarballName(name, version)} yet. Try again later.`)
@@ -215,10 +221,14 @@ export async function installTools({ names = [], check = false, dryRun = false, 
     log(`Unknown tool: ${unknown.join(', ')}. The tools are ${Object.keys(TOOLS).join(', ')}.`)
     return 2
   }
-  const tools = names.length ? [...new Set(names)] : Object.keys(TOOLS)
+  let tools = names.length ? [...new Set(names)] : Object.keys(TOOLS)
   const npm = platform === 'win32' ? 'npm.cmd' : 'npm'
 
   if (!check) {
+    if (azure && !tools.includes('blobby-sandbox')) {
+      log('--azure is for blobby-sandbox; add blobby-sandbox to the tools to install.')
+      return 2
+    }
     const version = await run(npm, ['--version']).catch(() => null)
     if (!version || version.code !== 0) {
       log('npm is not installed. Install Node.js 24 or later, which includes npm, then run this again.')
@@ -230,14 +240,13 @@ export async function installTools({ names = [], check = false, dryRun = false, 
     }
     let releases: Release[]
     try {
-      releases = await newestReleases(tools, fetchFn)
+      releases = await newestReleases(tools, fetchFn, names.length ? undefined : log)
+      tools = releases.map((release) => release.tool)
+      if (!tools.length) throw new Error('No tools have a release yet.')
+      if (azure && !tools.includes('blobby-sandbox')) throw new Error('--azure requires a release of @rwoll/blobby-sandbox.')
     } catch (error) {
       log((error as Error).message)
       return 1
-    }
-    if (azure && !tools.includes('blobby-sandbox')) {
-      log('--azure is for blobby-sandbox; add blobby-sandbox to the tools to install.')
-      return 2
     }
     const extras = [
       ...(tools.includes('blobby-sandbox') && SMOLVM_HOSTS.has(`${platform}-${arch}`) ? [SMOLMACHINES] : []),
@@ -288,6 +297,16 @@ export async function installTools({ names = [], check = false, dryRun = false, 
     }
   }
 
+  let available: Release[] | undefined
+  if (check && !names.length) {
+    try {
+      available = await newestReleases(tools, fetchFn, log)
+      tools = available.map((release) => release.tool)
+      if (!tools.length) return 1
+    } catch (error) {
+      log(`Couldn't check for newer releases: ${(error as Error).message}`)
+    }
+  }
   let missing = 0
   const installed = new Map<string, string>()
   for (const tool of tools) {
@@ -307,10 +326,11 @@ export async function installTools({ names = [], check = false, dryRun = false, 
     const bin = prefix?.code === 0 ? (platform === 'win32' ? prefix.stdout.trim() : join(prefix.stdout.trim(), 'bin')) : "npm's global bin folder"
     log(`${tool} was installed, but it isn't on PATH. Add ${bin} to PATH, then open a new terminal.`)
   }
-  if (check && installed.size) {
+  if (check && installed.size && (names.length || available)) {
     try {
-      for (const release of await newestReleases([...installed.keys()], fetchFn)) {
-        const version = installed.get(release.tool)!
+      for (const release of available ?? await newestReleases([...installed.keys()], fetchFn)) {
+        const version = installed.get(release.tool)
+        if (!version) continue
         if (atLeast(version, release.version)) continue
         missing++
         log(`${release.tool} ${version} is older than its newest release, ${release.version}. Run this script without --check to update it.`)

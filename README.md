@@ -32,9 +32,9 @@ copilot plugin install kitchensink@rwoll
     <td align="center" width="277"><a href="#agent-test-server"><img src="docs/agent-test-server/logo.png" alt="" width="88"><br><b>agent-test-server</b></a><br>fake LLM and MCP</td>
   </tr>
   <tr>
-    <td width="277"></td>
+    <td align="center" width="277"><a href="#feedback"><img src="docs/feedback/logo.png" alt="" width="88"><br><b>feedback</b></a><br>inline review notes</td>
     <td align="center" width="277"><a href="#blobby-type"><img src="docs/blobby-type/logo.png" alt="" width="88"><br><b>Blobby Type</b></a><br>faster typing</td>
-    <td width="277"></td>
+    <td align="center" width="277"><a href="#diagram"><img src="docs/diagram/logo.png" alt="" width="88"><br><b>diagram</b></a><br>explorable diagrams</td>
   </tr>
 </table>
 
@@ -216,6 +216,38 @@ agent-test-server config vscode --write <user-data-dir>/User/chatLanguageModels.
 See the [agent-test-server guide](packages/agent-test-server#readme) to install it and script replies, faults,
 and MCP tools.
 
+## diagram
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/diagram/orders-dark.svg">
+  <img src="docs/diagram/orders-light.svg" alt="A shop sends an order across a trust boundary. Only checked orders reach the queue.">
+</picture>
+
+Draw a small architecture diagram from JSON. Open a box to see what's inside or
+click a line to inspect a sample message. Export SVG for a README, or generate
+HTML and leave feedback on the diagram:
+
+```sh
+diagram page docs/diagram/source/orders.json -o orders.html
+feedback ask orders.html
+```
+
+See the [diagram guide](packages/diagram#readme) to install `@rwoll/diagram`.
+
+## feedback
+
+<img alt="A review in two rounds. A note is left on a paragraph of a plan, on a button inside a dialog of a working mock, and on an area of an image. In round two, the plan shows what changed, with removed words struck out and new ones underlined, beside the agent's answer to each note." src="docs/feedback/demo.gif">
+
+**Point at what you want changed.** Select words in a plan, click a button in a working HTML mock,
+or drag a box on an image. Your agent gets each note with its location. The next round shows
+what changed alongside the agent's replies.
+
+```sh
+feedback ask plan.md mock.html header.png
+```
+
+See the [feedback guide](packages/feedback#readme) to install `@rwoll/feedback`.
+
 ## Blobby Type
 
 <picture>
@@ -246,6 +278,8 @@ things, have it show you what it found, and build the panels you and it work in 
 | [**canvas-kit**](packages/canvas-kit#readme) | Builds Copilot canvases, the interactive panels you and your agent share, in TypeScript and React, with tests and one-push publishing. | [`@rwoll/canvas-kit`](https://www.npmjs.com/package/@rwoll/canvas-kit), [`@rwoll/create-canvas`](packages/create-canvas#readme) |
 | [**Blobby Sandbox**](packages/blobby-sandbox#readme) | Gives your agent a disposable Linux desktop to test on, set up by a recipe, that it can see, drive, and record, away from your own apps and accounts. | [`@rwoll/blobby-sandbox`](https://www.npmjs.com/package/@rwoll/blobby-sandbox) (early) |
 | [**agent-test-server**](packages/agent-test-server#readme) | Tests chat clients, such as VS Code's bring-your-own-key models, against a fake LLM and MCP server that answers exactly as scripted, fails on cue, and logs every request. | [`@rwoll/agent-test-server`](https://www.npmjs.com/package/@rwoll/agent-test-server) |
+| [**diagram**](packages/diagram#readme) | Turn JSON into a static SVG or a self-contained, interactive HTML diagram. | [`@rwoll/diagram`](https://www.npmjs.com/package/@rwoll/diagram) |
+| [**feedback**](packages/feedback#readme) | Review Markdown, interactive HTML mocks, and images in the browser. Send notes to your agent and see what changed. | [`@rwoll/feedback`](https://www.npmjs.com/package/@rwoll/feedback) |
 | [**Blobby Type**](apps/blobby-type#readme) | Builds typing speed and accuracy in timed drills, and teaches which finger to use for each key with untimed lessons, in a native macOS app with no dependencies. | Build from [source](apps/blobby-type) |
 
 ### Skills and canvases
@@ -260,6 +294,8 @@ get a panel to work in alongside it:
 | [`agents-qa`](marketplace/canvases/agents-qa) (skill and canvas) | Self-hosting a fast-moving product daily is tedious. A scheduled run tests the VS Code Agents window PRs merged since the last build in a sandbox, and you triage what it found in the canvas: fix, file, investigate, or suppress. |
 | [`session-summary`](marketplace/canvases/session-summary) (canvas) | Long agent sessions are hard to check on. The agent keeps a short executive summary up to date, so you can see where things stand at a glance. |
 | [`bakeoff`](marketplace/canvases/bakeoff) (skill and canvas) | Picking between an agent's options in chat means scrolling and typing "the second one, but...". The agent makes its variants (images, PR descriptions, HTML mocks) from one brief, on the models you name, and puts them side by side; you pick, keep, or drop them, blind to which model made each, pin notes to the spot you mean, and send it back for another round or to use the winner. |
+| [`diagram`](marketplace/skills/diagram/SKILL.md) (skill) | Draw a readable system or data flow with nested views, trust zones, and example messages. Needs the [CLI](packages/diagram#readme). |
+| [`feedback`](marketplace/skills/feedback/SKILL.md) (skill) | Collect inline notes on a plan, mock, or image and answer each one before the next round. Needs the [CLI](packages/feedback#readme). |
 | [`canvas-kit`](marketplace/skills/canvas-kit/SKILL.md), [`-testing`](marketplace/skills/canvas-kit-testing/SKILL.md), [`-publishing`](marketplace/skills/canvas-kit-publishing/SKILL.md) (skills) | Teach the agent to build, test, and publish your own canvases with `@rwoll/canvas-kit`. |
 | [`blobby-sandbox`](marketplace/canvases/blobby-sandbox) (skill and canvas) | Lets the agent test a UI change by actually clicking through it, on a throwaway desktop instead of your computer, and shows you what it's doing. Needs the [CLI](packages/blobby-sandbox#readme). |
 | [`agent-test-server`](marketplace/skills/agent-test-server/SKILL.md) (skill) | Real models are slow, cost money, and answer differently every run. The agent scripts a fake one instead, points VS Code or another client at it, breaks it on cue, and checks what the client sent. Needs the [CLI](packages/agent-test-server#readme). |
