@@ -95,7 +95,7 @@ await runCanvasExtension(canvases, {
 	releaseFile: new URL("../../release.json", import.meta.url),
 	plugin: {
 		"name": "kitchensink",
-		"version": "0.6.1"
+		"version": "0.7.0"
 	}
 });
 export {};
