@@ -67,10 +67,10 @@ function template(view: View, views: View[], theme: Theme): string {
     const path = parts.slice(0, i).join('/')
     return `<button data-view="${path}">${i ? escape(views.find(v => v.path === path)!.title) : 'Everything'}</button> / `
   })
-  const samples = view.lines.map(({ sample, guard }, i) => {
+  const samples = view.lines.map(({ sample, guardText }, i) => {
     if (!sample) return ''
     return `<template id="sample:${view.path}:${i}"><h2>${escape(sample.title)}</h2>
-      ${guard ? `<p>Check: ${escape(guard)}</p>` : ''}
+      ${guardText ? `<p>Check: ${escape(guardText)}</p>` : ''}
       <pre>${escape(sample.body)}</pre>
       ${sample.why.map(([field, note]) => `<p><code>${escape(field)}</code>: ${escape(note)}</p>`).join('')}</template>`
   })
@@ -79,7 +79,7 @@ function template(view: View, views: View[], theme: Theme): string {
     view.boxes.some(b => b.many) && 'Stack: more than one',
     view.lines.some(l => l.sample) && '{ }: sample message',
     view.zones.some(z => z.danger) && 'Red boundary: untrusted',
-    view.lines.some(l => l.guard) && 'Green label: check',
+    view.lines.some(l => l.guard.length) && 'Green label: check',
   ].filter(Boolean)
   return `<template id="view:${view.path}">
     <nav aria-label="Diagram path">${links.join('')}${view.path ? escape(view.title) : ''}</nav>
@@ -102,13 +102,13 @@ body { margin:0; background:${p.paper}; color:${p.ink}; font:16px/1.5 system-ui,
 main { max-width:1000px; margin:auto; padding:clamp(12px,4vw,44px) }
 header,footer { display:flex; align-items:center; gap:16px }
 header { justify-content:space-between }
-h1 { font-size:clamp(20px,3vw,28px); line-height:1.25; text-wrap:balance }
+h1 { font-size:clamp(20px,3vw,28px); line-height:1.25; text-wrap:balance; overflow-wrap:anywhere }
 button,[role=button] { cursor:pointer }
 button { font:inherit; color:${p.key}; background:none; border:none; padding:4px }
 header button { display:flex; padding:8px; border:1px solid ${p.border}; border-radius:8px }
 button:focus-visible,[role=button]:focus-visible { outline:2px solid ${p.key}; outline-offset:3px }
 [role=button]:hover rect,[aria-pressed=true] rect { stroke:${p.key}; stroke-width:2.5 }
-nav,footer { color:${p.muted}; font-size:14px }
+nav,footer { color:${p.muted}; font-size:14px; overflow-wrap:anywhere }
 nav:empty { display:none }
 .stage { overflow:auto; margin:16px 0 }
 .stage svg { display:block; margin:auto; height:auto; max-width:100%; min-width:min(620px,100%); }

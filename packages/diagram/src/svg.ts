@@ -15,6 +15,17 @@ export const palettes = {
 export type Theme = keyof typeof palettes
 export const escape = (s: string): string => s.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`)
 
+/** Choose the higher WCAG contrast ratio against the requested fill. */
+function inkOn(hex: string): string {
+  const rgb = hex.length === 4 ? hex.slice(1).replace(/./g, '$&$&') : hex.slice(1)
+  const channel = (i: number) => {
+    const s = parseInt(rgb.slice(i, i + 2), 16) / 255
+    return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4
+  }
+  const luminance = 0.2126 * channel(0) + 0.7152 * channel(2) + 0.0722 * channel(4)
+  return (luminance + 0.05) ** 2 >= 0.0525 ? '#000' : '#fff'
+}
+
 function arrow(tip: Point, start: Point, color: string): string {
   const angle = Math.atan2(tip.y - start.y, tip.x - start.x) * 180 / Math.PI
   return `<path transform="translate(${tip.x} ${tip.y}) rotate(${angle})" fill="${color}" d="M0 0l-10 -5v10z"/>`
@@ -29,22 +40,33 @@ export function svg(view: View, theme: Theme, interactive: boolean, prefix = '')
   const out: string[] = []
   const group = (id: string, label: string, action = '') =>
     `<g data-id="${escape(prefix + id)}" aria-label="${escape(label)}" ${action ? `role="button" tabindex="0" ${action}` : 'role="group"'}>`
-  const frame = (rect: View['bounds'], title: string, fill: string, color: string, danger = false) => {
+  const frame = (rect: View['bounds'], heading: string[], fill: string, color: string, danger = false) => {
     const x = rect.x - rect.w / 2
     const y = rect.y - rect.h / 2
-    return `<rect x="${x}" y="${y}" width="${rect.w}" height="${rect.h}" rx="16" fill="${fill}" stroke="${color}" ${danger ? 'stroke-dasharray="7 5"' : ''}/><text x="${x + 14}" y="${y + 24}" font-size="14" fill="${danger ? p.danger : p.muted}">${escape(title)}</text>`
+    const labels = heading.map((s, i) => `<text x="${x + 14}" y="${y + 24 + i * 18}" font-size="14" fill="${danger ? p.danger : p.muted}">${escape(s)}</text>`)
+    return `<rect x="${x}" y="${y}" width="${rect.w}" height="${rect.h}" rx="16" fill="${fill}" stroke="${color}" ${danger ? 'stroke-dasharray="7 5"' : ''}/>${labels.join('')}`
   }
   if (view.frame) {
     const f = view.frame
-    out.push(group(view.path, view.title), frame(f, view.title, p.paper, p.border))
+    out.push(group(view.path, view.title), frame(f, view.heading, p.paper, p.border))
     if (interactive) out.push(`<g role="button" data-up="" tabindex="0" aria-label="Close ${escape(view.title)}">${path(lens, f.x + f.w / 2 - 30, f.y - f.h / 2 + 10, p.key)}</g>`)
     out.push('</g>')
   }
   for (const z of view.zones) {
-    out.push(group(`zone: ${z.title}`, z.title), frame(z, z.title, z.danger ? p.risk : p.zone, z.danger ? p.danger : p.border, z.danger), '</g>')
+    out.push(group(`zone: ${z.title}`, z.title))
+    if (z.danger) {
+      out.push(frame(z, z.heading, p.risk, p.danger, true))
+    } else {
+      const x = z.x - z.w / 2
+      const y = z.y - z.h / 2
+      out.push(`<rect x="${x}" y="${y}" width="${z.w}" height="${z.h}" fill="${p.zone}"/>`,
+        `<path d="M${x + 1.5} ${y}v${z.h}" stroke="${p.border}" stroke-width="3"/>`)
+      z.heading.forEach((s, i) => out.push(`<text x="${x + 18}" y="${y + 24 + i * 18}" font-size="13" font-weight="600" fill="${p.muted}">${escape(s)}</text>`))
+    }
+    out.push('</g>')
   }
   const drawLine = (line: Line, index: number) => {
-    const { a, b, from, to, op, guard, label, tone, sample } = line
+    const { a, b, from, to, op, tone, sample } = line
     const color = tone ? p[tone] : p.muted
     const x = (a.x + b.x) / 2
     const y = (a.y + b.y) / 2
@@ -60,10 +82,9 @@ export function svg(view: View, theme: Theme, interactive: boolean, prefix = '')
       out.push(`<rect x="${x - 14}" y="${y - 11}" width="28" height="22" rx="6" fill="${p.card}" stroke="${p.key}"/>`,
         `<text x="${x}" y="${y + 5}" text-anchor="middle" font-weight="600" fill="${p.key}">{ }</text>`)
     }
-    const vertical = Math.abs(a.y - b.y) > Math.abs(a.x - b.x)
-    for (const [i, title] of [guard, label].filter(Boolean).entries()) {
-      const dy = vertical ? (action ? 26 : 18) : (action ? 24 : 15)
-      out.push(`<text x="${x}" y="${y + 5 + (i ? dy : -dy)}" text-anchor="middle" fill="${title === guard ? p.key : color}" stroke="${p.paper}" stroke-width="5" paint-order="stroke" font-size="13">${escape(title!)}</text>`)
+    for (const caption of line.captions) {
+      const first = caption.y - caption.h / 2 + 14
+      caption.rows.forEach((s, row) => out.push(`<text x="${caption.x}" y="${first + row * 18}" text-anchor="middle" fill="${caption.guard ? p.key : color}" stroke="${p.paper}" stroke-width="5" paint-order="stroke" font-size="13">${escape(s)}</text>`))
     }
     out.push('</g>')
   }
@@ -73,18 +94,20 @@ export function svg(view: View, theme: Theme, interactive: boolean, prefix = '')
     const left = x - w / 2
     const top = y - h / 2
     const stroke = tone && !context ? p[tone] : p.border
-    const fill = context ? p.paper : tone === 'key' ? p.keyFill : p.card
+    const fill = box.color ?? (context ? p.paper : tone === 'key' ? p.keyFill : p.card)
+    const ink = box.color ? inkOn(box.color) : context ? p.muted : p.ink
     const action = interactive && box.inside ? `data-open="${escape(box.path)}"` : ''
     out.push(group(box.path, title, action))
     if (box.many) out.push(`<rect x="${left + 7}" y="${top - 6}" width="${w - 14}" height="26" rx="9" fill="${fill}" stroke="${stroke}"/>`)
     out.push(`<rect x="${left}" y="${top}" width="${w}" height="${h}" rx="10" fill="${fill}" stroke="${stroke}" stroke-width="1.5" ${tone === 'danger' || tone === 'gone' ? 'stroke-dasharray="6 4"' : ''}/>`)
-    const baseline = y - sub.length * 10 + 5
-    if (typeof icon === 'string') out.push(path(icons[icon]!, left + 12, baseline - 13, p.muted))
+    const baseline = y - sub.length * 10 - (box.heading.length - 1) * 11 + 5
+    if (typeof icon === 'string') out.push(path(icons[icon]!, left + 12, baseline - 13, box.color ? ink : p.muted))
     else if (icon) out.push(`<image x="${left + 12}" y="${baseline - 13}" width="16" height="16" href="${icon.href}" preserveAspectRatio="xMidYMid meet" aria-hidden="true"/>`)
-    out.push(`<text x="${x + (icon ? 8 : 0)}" y="${baseline}" text-anchor="middle" font-size="${h > 46 ? 17 : 14}" font-weight="${h > 46 ? 600 : 400}" fill="${context ? p.muted : p.ink}">${escape(title)}</text>`)
-    sub.forEach((line, index) => out.push(`<text x="${x}" y="${baseline + 21 + index * 18}" text-anchor="middle">${escape(line)}</text>`))
-    if (box.tag) out.push(`<text x="${x}" y="${top - (box.many ? 14 : 8)}" text-anchor="middle" fill="${tone ? stroke : p.muted}">${escape(box.tag)}</text>`)
-    if (action) out.push(path(`${lens}M6 3v6`, left + w - 26, top + 10, p.key))
+    box.heading.forEach((s, i) => out.push(`<text x="${x + (icon ? 8 : 0)}" y="${baseline + i * 22}" text-anchor="middle" font-size="${h > 46 ? 17 : 14}" font-weight="${h > 46 ? 600 : 400}" fill="${ink}">${escape(s)}</text>`))
+    const last = baseline + (box.heading.length - 1) * 22
+    sub.forEach((line, index) => out.push(`<text x="${x}" y="${last + 21 + index * 18}" text-anchor="middle" fill="${ink}">${escape(line)}</text>`))
+    box.tag.forEach((s, i) => out.push(`<text x="${x}" y="${top - (box.many ? 14 : 8) - (box.tag.length - 1 - i) * 18}" text-anchor="middle" fill="${tone ? stroke : p.muted}">${escape(s)}</text>`))
+    if (action) out.push(path(`${lens}M6 3v6`, left + w - 26, top + 10, box.color ? ink : p.key))
     out.push('</g>')
   }
   const { x, y, w, h } = view.bounds

@@ -1,6 +1,6 @@
 {
   "name": "@rwoll/diagram",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Draw small, explorable architecture diagrams as standalone HTML or SVG.",
   "license": "MIT",
   "author": "Ross A. Wollman",

@@ -4,7 +4,7 @@
   "boxes": {
     "shop": { "title": "Shop", "icon": "window", "sub": "Sends the order" },
     "api": {
-      "title": "Orders", "tone": "key", "sub": "Checks each order",
+      "title": "Orders", "tone": "key", "color": "#215462", "sub": "Checks each order",
       "inside": {
         "layout": [["shop", "check", "queue"]],
         "boxes": { "check": { "title": "Validate order", "sub": "Check the count and price", "tone": "key" } },
@@ -13,7 +13,10 @@
     },
     "queue": { "title": "Queue", "icon": "queue", "sub": "Holds pending orders", "many": true }
   },
-  "zones": [{ "title": "Public", "boxes": ["shop"], "tone": "danger" }],
+  "zones": [
+    { "title": "Public", "boxes": ["shop"], "tone": "danger" },
+    { "title": "Order processing", "boxes": ["api", "queue"] }
+  ],
   "lines": [
     {
       "line": "shop -> api", "guard": "Check order",

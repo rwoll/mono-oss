@@ -10,7 +10,30 @@ session. If missing or outdated, ask before running `node scripts/install-tools.
 It installs `@rwoll/diagram` from its GitHub release after checking the digest. If it
 fails, show the error and stop.
 
-Write `flow.json`. Start with the one thing the reader should remember.
+## Before writing `flow.json`
+
+- Start with a `title`. In each view, put every local box ID in `layout` once.
+  Use letters, digits, `_` and `-`. Use `null` for a gap, `[["a","b"]]` for a row,
+  and `[[["a","b"]]]` for a stack. `inside` can also show outer boxes as context.
+- Use one connection per pair: `a -> b: label`, `a - b`, or **`a <-> b`** for
+  both directions. No self-links, crossings, or lines through other boxes.
+- Box and line tones: `key`, `new`, `gone`, `danger`, or omit. A `danger` box
+  needs a `tag`. Omit zone tone for a section, or use **`danger`** for a trust
+  boundary. Give zones distinct titles,
+  group their members without overlap, and add a `guard` on each connection
+  leaving an untrusted zone, including two-way connections.
+- For an exact box fill, use `"color": "#235A71"` or `"#257"`. Text and
+  built-in icons adjust for contrast. Use a consistent color for each role.
+- Built-in icons: `person`, `agent`, `window`, `terminal`, `server`, `database`,
+  `queue`, `file`, `folder`, `package`, `message`, `cloud`, `globe`, `key`, `lock`,
+  `clock`. For a custom icon use `"icon": { "src": "./icons/shop.svg" }`
+  (visible local SVG, PNG, JPEG or WebP under the JSON folder, up to 1 MiB).
+- Use single-line strings. Titles, subtitles, labels, tags and guards wrap.
+  Keep meaningful words: no 22/26-character or eight-word cutoff. Aim for seven
+  boxes, eight lines, two highlights and three levels, not quotas. For very large
+  diagrams split before 64 boxes, 128 lines, eight levels or 4096 characters per field.
+- Keep IDs stable across revisions. Use invented sample data and shareable
+  images only. The page embeds them.
 
 ```json
 {
@@ -37,23 +60,14 @@ Write `flow.json`. Start with the one thing the reader should remember.
 }
 ```
 
-- Put the main path left to right. Use `null` for a gap and an array of IDs in a
-  cell for a stack. Use `many: true` for replicas. Keep IDs stable across revisions.
-- At most seven boxes and eight lines per view. Move details `inside` a box.
-  Outer boxes referenced there appear as context. Stop at three levels.
-- Use `a - b`, `a -> b: label`, or `a <-> b`. Name a `guard` on lines leaving
-  a `danger` zone. Use invented JSON samples, never real credentials or user data.
-- Use `key` for emphasis, `danger` with a `tag` to explain a risk, `new` or
-  `gone` for changes. Omit icons unless they aid recognition.
-- For a custom icon, replace `"icon": "window"` with `"icon": { "src": "./icons/shop.svg" }`.
-  Use a local SVG, PNG, JPEG or WebP up to 1 MiB under the JSON file's folder.
-  Both outputs embed the file, so only use images you can share.
+## Generate once, then inspect
 
 ```sh
-diagram check flow.json
-diagram render flow.json -o flow.svg
-diagram page flow.json -o flow.html
+diagram preview flow.json
 ```
 
-Fix any errors and inspect the output. Show the SVG in static documents and link
-the HTML for drilldown. For inline feedback, use the feedback skill on `flow.html`.
+This validates all views and writes `flow.svg` and `flow.html`. For just one,
+use `diagram render flow.json -o flow.svg` or `diagram page flow.json -o flow.html`.
+No separate `check` needed. Fix all reported paths together. Warnings are
+advisory: inspect the result at its intended width before changing it.
+Use the SVG in documents and the HTML for drilldown or inline feedback.
